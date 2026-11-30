@@ -990,9 +990,11 @@ function drawCover(ctx,src,sw,sh,W,H,mirror){
    좌표는 사진 비율(0~1): x=얼굴 가운데, y=이마 윗선, w=너비 */
 var hats=[],autoMode=true,dragging=null,selHat=-1;
 function resetHats(){hats=[{x:.5,y:.33,w:.3}];selHat=0;}
+var HAT_LIFT  = 0.15;   // 털모자 높이: 클수록 모자가 더 위로 (눈을 가리면 키우기)
 var HAT_SCALE = 0.8;   // 털모자 크기 (1=원래 크기, 0.8=20% 작게)
 function santaHat(x,cx,by,fw,scx,sby){   // 빨강 털모자 + 목도리 (목도리는 따로 옮길 수 있음: scx,sby)
  scarf(x,scx==null?cx:scx,sby==null?by:sby,fw);
+ by-=fw*HAT_LIFT;   // 털모자만 이마 위로 올림 (목도리 위치는 그대로)
  var w=fw*HAT_SCALE;
  x.save();
  // 몸통(둥근 돔)
@@ -1036,7 +1038,7 @@ function scarf(x,cx,by,w){   // 목도리: 얼굴 아래 목 둘레 + 한쪽으�
  x.restore();
 }
 function scarfPos(h){return h.sx==null?{x:h.x,y:h.y}:{x:h.sx,y:h.sy};}
-function hatBox(h,W,H){var w=h.w*W,cx=h.x*W,by=h.y*H,hw=w*HAT_SCALE;return {l:cx-hw*.6,r:cx+hw*.6,t:by-hw*.86,b:by+hw*.14};}   // 털모자만
+function hatBox(h,W,H){var w=h.w*W,cx=h.x*W,by=h.y*H-w*HAT_LIFT,hw=w*HAT_SCALE;return {l:cx-hw*.6,r:cx+hw*.6,t:by-hw*.86,b:by+hw*.14};}   // 털모자만
 function scarfBox(h,W,H){var w=h.w*W,s=scarfPos(h),cx=s.x*W,by=s.y*H;return {l:cx-w*.54,r:cx+w*.54,t:by+w*.61,b:by+w*1.51};}   // 목도리만
 function drawHats(ctx,W,H){hats.forEach(function(h){var s=scarfPos(h);santaHat(ctx,h.x*W,h.y*H,h.w*W,s.x*W,s.y*H);});}
 var ov=$('overlay'),ovx=ov.getContext('2d');
