@@ -44,6 +44,11 @@ header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18'%3E%3Cpath d='M0 4l6 5 6-5 6 5 6-5 6 5 6-5' fill='none' stroke='%23e0702c' stroke-width='2'/%3E%3Cpath d='M0 13l6-4 6 4 6-4 6 4 6-4 6 4' fill='none' stroke='%237a3e1d' stroke-width='1.6' opacity='.55'/%3E%3Ccircle cx='18' cy='16' r='1.3' fill='%23c99a3c'/%3E%3C/svg%3E") repeat-x}
 main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
 .panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);min-height:0;display:flex;flex-direction:column;padding:16px;position:relative;overflow:hidden}
+.privacy{margin-left:auto;padding:4px 12px;border-radius:999px;background:#fbe6e3;color:#7a1f2b;font-size:clamp(12px,1.1vw,14px);font-weight:700;white-space:nowrap}
+.privacy:empty,.stats:empty{display:none}
+.stats{display:flex;gap:8px;align-items:center;padding:6px 14px 6px 12px;margin-bottom:6px;border-radius:999px;background:#fffaf2;border:2px solid #9b111e;color:#5a3a26;font-family:var(--gothic);font-weight:700;font-size:clamp(13px,1.25vw,16px);white-space:nowrap;box-shadow:0 3px 0 rgba(155,17,30,.25)}
+.stats b{color:#9b111e;font-size:1.25em}
+.stats i{font-style:normal;color:#c9a98f}
 .ptitle{display:flex;align-items:center;gap:10px;font-family:var(--gothic);font-weight:700;font-size:clamp(17px,1.6vw,21px);margin:0 0 12px;flex:none}
 .ptitle b{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fffaf2;align-items:center;justify-content:center;font-family:var(--sans);font-size:15px}
 /* camera */
@@ -104,6 +109,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.2fr) minm
   body{overflow:auto} .app{height:auto;min-height:100vh}
   main{grid-template-columns:1fr} .stage{min-height:62vw}
   .credit{display:none} .moods{grid-auto-rows:auto}
+  header{flex-wrap:wrap;align-items:center} .stats{margin-bottom:0} .privacy{font-size:11px;padding:3px 9px}
 }
 </style>
 </head>
@@ -113,11 +119,12 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.2fr) minm
   <header>
     <div class="brand"><h1 id="koTitle"></h1><span class="lead" id="leadLine"></span></div>
     <div class="credit" id="credit"></div>
+    <div class="stats" id="stats" title="이 태블릿에서 사진을 찍은 사람 수"></div>
   </header>
   <div class="garland"></div>
   <main>
     <section class="panel">
-      <div class="ptitle"><b>2</b>털모자·목도리 하고 찰칵</div>
+      <div class="ptitle"><b>2</b>털모자·목도리 하고 찰칵<span class="privacy" id="privacy"></span></div>
       <div class="stage">
         <div class="cam" id="cam">
           <video id="video" playsinline autoplay muted></video>
@@ -175,6 +182,9 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.2fr) minm
 /* =====================================================================
    마음 손난로 — 설정 (여기만 고치면 됩니다)
    ===================================================================== */
+var PRIVACY_NOTE  = '🔒 사진은 저장되지 않습니다';   // 카메라 위 안내 문구 (비우면 안 보임)
+var SHOW_STATS    = true;    // 화면 오른쪽 위 '오늘 ○명 · 누적 ○명' 표시 (이 태블릿에서 사진 찍은 사람 수)
+var STATS_KEY     = 'warmpoem';   // 숫자 저장 이름 (바꾸면 0부터 새로 셈) · 주소 끝에 ?reset 을 붙여 열면 숫자가 0으로 초기화
 var CREDIT        = '';   // 영수증 맨 아래 · 화면 오른쪽 위에 넣을 문구 (비워 두면 표시 안 함)
 var KO_TITLE      = '시 자판기';                       // 화면 위 메인 제목
 var EN_TITLE      = 'Warm Poems';                     // 화면·영수증 위 영어 필기체 제목
@@ -840,6 +850,16 @@ var source='video';          // 'video' (실시간) 또는 'still' (카메라 �
 var stillImg=null;
 
 $('koTitle').textContent=KO_TITLE;$('leadLine').textContent=SUB_TITLE;document.querySelectorAll('.brand .en').forEach(function(e){e.textContent=EN_TITLE;});document.title='시 자판기 · 읽는 손난로';
+$('privacy').textContent=PRIVACY_NOTE||'';
+/* 이용 통계: 이 기기(태블릿)에만 숫자로 저장 — 사진·이름은 저장하지 않음 */
+var counted=false;
+function dayKey(){var d=new Date();return STATS_KEY+'_day_'+d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function getNum(k){try{return parseInt(localStorage.getItem(k)||'0',10)||0;}catch(e){return 0;}}
+function setNum(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
+function drawStats(){if(!SHOW_STATS){$('stats').innerHTML='';return;}$('stats').innerHTML='🧣 오늘 <b>'+getNum(dayKey()).toLocaleString()+'</b>명 <i>·</i> 누적 <b>'+getNum(STATS_KEY+'_total').toLocaleString()+'</b>명';}
+function bumpStats(){if(counted)return;counted=true;setNum(dayKey(),getNum(dayKey())+1);setNum(STATS_KEY+'_total',getNum(STATS_KEY+'_total')+1);drawStats();}
+if(/[?&]reset\b/.test(location.search)){try{Object.keys(localStorage).forEach(function(k){if(k.indexOf(STATS_KEY+'_')===0)localStorage.removeItem(k);});}catch(e){}}
+drawStats();
 $('credit').textContent=CREDIT;if(!CREDIT)$('credit').classList.add('hidden');
 
 /* 눈 내리기 */
@@ -1187,7 +1207,7 @@ function capture(src,sw,sh,mirror){
  var cv=document.createElement('canvas');cv.width=PHOTO_W;cv.height=PHOTO_H;var x=cv.getContext('2d');
  drawCover(x,src,sw,sh,PHOTO_W,PHOTO_H,mirror);
  drawHats(x,PHOTO_W,PHOTO_H);
- state.photo=cv;
+ state.photo=cv;bumpStats();
  var st=$('still');st.width=PHOTO_W;st.height=PHOTO_H;st.getContext('2d').drawImage(cv,0,0);
  st.classList.remove('hidden');$('video').classList.add('hidden');$('camMsg').classList.add('hidden');$('hatTools').classList.add('hidden');$('camHint').textContent='';
  $('snapBtn').classList.add('hidden');$('fileBtn').classList.add('hidden');$('useStillBtn').classList.add('hidden');$('retakeBtn').classList.remove('hidden');
@@ -1201,6 +1221,7 @@ function retake(){
  if(stream&&stream.active)showLive();else startCamera();
 }
 function resetAll(){
+ counted=false;drawStats();
  state.mood=null;Array.prototype.forEach.call(document.querySelectorAll('.mood'),function(x){x.classList.remove('on');});
  hats=[];autoMode=true;$('autoBtn').classList.add('hidden');
  retake();updateSnap();
