@@ -990,7 +990,7 @@ function drawCover(ctx,src,sw,sh,W,H,mirror){
    좌표는 사진 비율(0~1): x=얼굴 가운데, y=이마 윗선, w=너비 */
 var hats=[],autoMode=true,dragging=null,selHat=-1;
 function resetHats(){hats=[{x:.5,y:.33,w:.3}];selHat=0;}
-var HAT_LIFT  = 0.15;   // 털모자 높이: 클수록 모자가 더 위로 (눈을 가리면 키우기)
+var HAT_LIFT  = 0.24;   // 털모자 높이: 클수록 모자가 더 위로 (눈을 가리면 키우기)
 var HAT_SCALE = 0.8;   // 털모자 크기 (1=원래 크기, 0.8=20% 작게)
 function santaHat(x,cx,by,fw,scx,sby){   // 빨강 털모자 + 목도리 (목도리는 따로 옮길 수 있음: scx,sby)
  scarf(x,scx==null?cx:scx,sby==null?by:sby,fw);
